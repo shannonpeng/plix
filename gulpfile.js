@@ -1,6 +1,6 @@
 var gulp = require('gulp');
 var pump = require('pump');
-var sass = require('gulp-sass');
+var sass = require('gulp-sass')(require('sass'));
 var exec = require('child_process').exec;
 
 function runCommand(command) {
