@@ -8,7 +8,6 @@ const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
-const MongoStore = require('connect-mongo')(session);
 const sslRedirect = require('heroku-ssl-redirect');
 const debug = require('debug')('plix:server');
 
@@ -24,10 +23,10 @@ const app = express()
 var port = normalizePort(process.env.PORT || '3000');
 app.set('port', port);
 var server = app.listen(port);
-server.listen(port);
+
 server.on('error', onError);
 server.on('listening', onListening);
-var io = require('socket.io').listen(server);
+var io = require('socket.io')(server);
 io.sockets.on('connection', function(socket) {
   socket.on('room', function(room) {
     socket.join(room);
@@ -39,7 +38,10 @@ io.sockets.on('connection', function(socket) {
 
 // Database setup
 //mongoose.connect(process.env.MONGOLAB_URI || 'mongodb://localhost/plix');
-mongoose.connect(process.env.MONGOLAB_URI || config.MONGOLAB_URI, { useNewUrlParser: true });
+mongoose.connect(process.env.MONGOLAB_URI || config.MONGOLAB_URI).catch(err => {
+  console.error('Database connection failed:', err.name);
+  process.exit(1);
+});
 var connection = mongoose.connection;
 connection.on('error', console.error.bind(console, 'connection error:'));
 connection.on('connected', function() {
@@ -51,7 +53,6 @@ app.use(session({
     secret: process.env.SECRET || config.SECRET,
     resave: false,
     saveUninitialized: true,
-    // store: new MongoStore({mongooseConnection: connection}),
 }));
 
 // View engine setup

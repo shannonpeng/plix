@@ -1,5 +1,4 @@
 var gulp = require('gulp');
-var pump = require('pump');
 var sass = require('gulp-sass')(require('sass'));
 var exec = require('child_process').exec;
 
@@ -17,7 +16,7 @@ function runCommand(command) {
 //https://stackoverflow.com/a/28048696/46810
 gulp.task('mongod', runCommand('mongod'));
 gulp.task('mongo-plix', runCommand('mongo plix'));
-gulp.task('db', ['mongod', 'mongo-plix']);
+gulp.task('db', gulp.parallel('mongod', 'mongo-plix'));
 
 gulp.task('stop', runCommand('mongo admin --eval "db.shutdownServer();"'));
 gulp.task('run', runCommand('nodemon'));
@@ -28,13 +27,9 @@ gulp.task('sass', function(){
 		.pipe(gulp.dest('public/stylesheets'));
 });
 
-gulp.task('build', ['sass'], function (cb) {});
-
-gulp.task('watch', ['sass'], function () {
-	gulp.watch('scss/**/*.scss', ['sass']);
-});
-gulp.task('stream', ['db', 'build', 'run'], function (cb) {
-	gulp.watch('scss/**/*.scss', ['build']);
-});
-
-gulp.task('default', ['stream']);
+gulp.task('build', gulp.series('sass'));
+gulp.task('watch', gulp.series('sass', function watchStyles() {
+  return gulp.watch('scss/**/*.scss', gulp.series('sass'));
+}));
+gulp.task('stream', gulp.parallel('db', 'watch', 'run'));
+gulp.task('default', gulp.series('stream'));

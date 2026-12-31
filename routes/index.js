@@ -1,7 +1,8 @@
+const complete = require('../complete');
 // Imports
 const express = require('express');
 const router = express.Router();
-const mongo = require('mongodb');
+const { ObjectId } = require('mongoose').Types;
 
 // Schemas
 const User = require('../schemas/user');
@@ -14,7 +15,7 @@ const Pixel = require('../schemas/pixel');
 // Update unique contributors
 function updateUnique(board){
     var contributors = []; // list of unique contributors
-    Pixel.find({ board : board._id }, function(err, pixels) { // get contributors
+    complete(Pixel.find({ board : board._id }), function(err, pixels) { // get contributors
         if (err) { console.log(err) }
         else if (pixels) {
             for (pixel of pixels) {
@@ -24,7 +25,7 @@ function updateUnique(board){
             }
             // now update for board
             board.unique_contributors = contributors.length;
-            board.save(function(err, data){
+            complete(board.save(), function(err, data){
                 if (err) { console.log(err) }
                 else if (data) {
                     console.log('board saved');
@@ -37,7 +38,7 @@ function updateUnique(board){
 // Update your boards
 function updateBoardsContributed(user){
     var myBoards = []
-    Pixel.find({ creator : user._id }, function(err, pixels){ // get all pixels owned
+    complete(Pixel.find({ creator : user._id }), function(err, pixels){ // get all pixels owned
         if (err) { console.log(err) }
         else if (pixels) {
             for (pixel of pixels) {
@@ -46,7 +47,7 @@ function updateBoardsContributed(user){
                 }
             }
             user.boards = myBoards;
-            user.save(function(err, data){
+            complete(user.save(), function(err, data){
                 console.log(data);
                 if (err) { console.log(err) }
                 else if (data) {
@@ -64,7 +65,7 @@ function updateLastPixel(user, board){
     if (user.last_pixel_at != now){
         user.last_pixel_at = now;
 
-        user.save(function(err, data){
+        complete(user.save(), function(err, data){
             console.log(data);
             if (err) { console.log(err) }
             else if (data) {
@@ -76,7 +77,7 @@ function updateLastPixel(user, board){
     if (board.last_pixel_at != now){
         board.last_pixel_at = now;
 
-        board.save(function(err, data){
+        complete(board.save(), function(err, data){
             console.log(data);
             if (err) { console.log(err) }
             else if (data) {
@@ -88,7 +89,7 @@ function updateLastPixel(user, board){
 
 // get username
 function getUsername(userId, f){
-    User.findOne({ _id: mongo.ObjectId(userId) }, function(err, user) {
+    complete(User.findOne({ _id: new ObjectId(userId) }), function(err, user) {
         if (err) { console.log(err) }
         else if (user) {
             f(user.username, userId);
@@ -111,7 +112,7 @@ router.get('/profile', function(req, res, next) {
     console.log('GET::profile');
 	if (req.session.userId) { // user logged in
 		var userId = req.session.userId;
-		User.findOne({ _id: mongo.ObjectId(userId) }).exec(function(err, user) {
+		complete(User.findOne({ _id: new ObjectId(userId) }).exec(), function(err, user) {
 			if (err) { console.log(err); }
 			else if (user) { // user found
 				var boards_contributed = [];
@@ -125,7 +126,7 @@ router.get('/profile', function(req, res, next) {
                     });
                 }
                 else {
-                    Pixel.find({ board: { $in : user.boards }, creator : mongo.ObjectId(userId) }).sort({created_at: '-1'}).exec(function(err, pixels) {
+                    complete(Pixel.find({ board: { $in : user.boards }, creator : new ObjectId(userId) }).sort({created_at: '-1'}).exec(), function(err, pixels) {
                         if (err) { console.log(err); }
                         else if (pixels) {
                             // remove duplicates
@@ -144,7 +145,7 @@ router.get('/profile', function(req, res, next) {
                                 j++;
                             }
                             function renderBoards(pixel) {
-                                Board.findOne({ _id : mongo.ObjectId(pixel.board)}, function(err, board) {
+                                complete(Board.findOne({ _id : new ObjectId(pixel.board)}), function(err, board) {
                                     if (err) { console.log(err); }
                                     else if (board) {
                                         boards_contributed.push({ 'board' : board, 'pixel' : pixel });
@@ -208,10 +209,10 @@ router.get('/board', function(req, res, next) {
         var boardId = req.originalUrl.substring(req.originalUrl.indexOf('?') + 1, req.originalUrl.length);
 
 
-        Board.findOne({ _id: mongo.ObjectId(boardId) }, function(err, board) {
+        complete(Board.findOne({ _id: new ObjectId(boardId) }), function(err, board) {
             if (err) { console.log(err); }
             else if (board) { // found board
-                Pixel.find({ board: mongo.ObjectId(boardId) }, function(err, pixels){
+                complete(Pixel.find({ board: new ObjectId(boardId) }), function(err, pixels){
                     if (err) { console.log(err); }
                     else if (pixels) {
                         // populate with last pixels
@@ -224,7 +225,7 @@ router.get('/board', function(req, res, next) {
                                 dup[pixel.x.toString() + "-" + pixel.y.toString()] = 1;
                             }
                             else {
-                              pixel.remove(function(err, data) {
+                              complete(pixel.deleteOne(), function(err, data) {
                                 if (err) { console.log(err); }
                                 else { console.log("duplicate pixel deleted"); }
                               })
@@ -242,7 +243,7 @@ router.get('/board', function(req, res, next) {
                           if (req.session.userId) {
 
                               var userId = req.session.userId;
-                              User.findOne({ _id: mongo.ObjectId(userId) }, function(err, user) {
+                              complete(User.findOne({ _id: new ObjectId(userId) }), function(err, user) {
                                   if (err) { console.log(err); }
                                   else if (user) {
                                       res.render('board',
@@ -300,7 +301,7 @@ router.get('/board', function(req, res, next) {
                                         if (req.session.userId) {
 
                                             var userId = req.session.userId;
-                                            User.findOne({ _id: mongo.ObjectId(userId) }, function(err, user) {
+                                            complete(User.findOne({ _id: new ObjectId(userId) }), function(err, user) {
                                                 if (err) { console.log(err); }
                                                 else if (user) {
                                                     res.render('board',
@@ -374,12 +375,12 @@ router.post('/board', function(req, res, next) {
     if (req.session.userId){
         //find User
         var userId = req.session.userId;
-		User.findOne({ _id: mongo.ObjectId(userId) }, function(err, user) {
+		complete(User.findOne({ _id: new ObjectId(userId) }), function(err, user) {
 			if (err) { console.log(err); }
             // found User
 			else if (user) {
                 // find Board
-                Board.findOne({ _id: mongo.ObjectId(boardId) }, function(err, board) {
+                complete(Board.findOne({ _id: new ObjectId(boardId) }), function(err, board) {
                     if (err) { console.log(err); }
                     // found Board
                     else if (board) {
@@ -409,7 +410,7 @@ router.post('/board', function(req, res, next) {
                             }
                             else {
                                 // find Pixel
-                                Pixel.findOne({ x: req.body.x, y: req.body.y, board: mongo.ObjectId(boardId) }, function(err, pixel){
+                                complete(Pixel.findOne({ x: req.body.x, y: req.body.y, board: new ObjectId(boardId) }), function(err, pixel){
                                     if (err) { console.log(err); }
 
                                     // if a pixel exists, update
@@ -419,11 +420,11 @@ router.post('/board', function(req, res, next) {
                                         updateLastPixel(user, board);
 
                                         pixel.hex = req.body.hex;
-                                        pixel.creator = mongo.ObjectId(userId);
+                                        pixel.creator = new ObjectId(userId);
                                         pixel.created_at = now;
 
                                         // save changes
-                                        pixel.save(function(err, data){
+                                        complete(pixel.save(), function(err, data){
                                             if (err) { console.log(err) }
                                             else if (data) {
                                                 res.send('pixel saved');
@@ -438,14 +439,14 @@ router.post('/board', function(req, res, next) {
                                         updateLastPixel(user, board);
 
                                         var newPixel = {
-                                            board: mongo.ObjectId(boardId),
+                                            board: new ObjectId(boardId),
                                             hex: req.body.hex,
-                                            creator: mongo.ObjectId(userId),
+                                            creator: new ObjectId(userId),
                                             created_at: now,
                                             x: req.body.x,
                                             y: req.body.y
                                         }
-                                        Pixel.create(newPixel, function(error, pixel) {
+                                        complete(Pixel.create(newPixel), function(error, pixel) {
                                             console.log(pixel);
                                             if (error) {
                                                 console.log(error);
@@ -491,14 +492,14 @@ router.get('/dashboard', function(req, res, next) {
 
     if (req.session.userId) { // user logged in
         var userId = req.session.userId;
-        User.findOne({ _id: mongo.ObjectId(userId) }).exec(function(err, user) {
+        complete(User.findOne({ _id: new ObjectId(userId) }).exec(), function(err, user) {
             if (err) { console.log(err); }
             else if (user) { // user found
                 var target_board = null;
                 if (req.originalUrl.indexOf('?') >= 0) {
                     target_board = {};
                     target_board.id = req.originalUrl.substring(req.originalUrl.indexOf('?') + 1, req.originalUrl.length); // load specific board
-                    Board.findOne({ _id: mongo.ObjectId(target_board.id) }, function(err, board) {
+                    complete(Board.findOne({ _id: new ObjectId(target_board.id) }), function(err, board) {
                         if (err) { console.log(err); }
                         else if (board) {
                             target_board = board;
@@ -510,7 +511,7 @@ router.get('/dashboard', function(req, res, next) {
                     getAllBoards();
                 }
                 function getAllBoards() {
-                    Board.find({}).sort({ name: 1 }).exec(function(err, boards) { // retrieve all boards in database
+                    complete(Board.find({}).sort({ name: 1 }).exec(), function(err, boards) { // retrieve all boards in database
                         if (err) { console.log(err); }
                         else if (boards) {
                             res.render('map', {

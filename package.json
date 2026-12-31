@@ -11,28 +11,28 @@
   "dependencies": {
     "@handlebars/allow-prototype-access": "^1.0.5",
     "bcrypt": "^6.0.0",
-    "body-parser": "~1.18.2",
-    "connect-mongo": "^2.0.1",
-    "cookie-parser": "~1.4.3",
-    "debug": "~2.6.9",
-    "express": "~4.15.5",
-    "express-handlebars": "^3.0.0",
-    "express-session": "^1.15.6",
-    "handlebars": "^4.0.12",
+    "body-parser": "^1.20.4",
+    "cookie-parser": "^1.4.7",
+    "debug": "^4.4.3",
+    "express": "^4.22.1",
+    "express-handlebars": "^8.0.4",
+    "express-session": "^1.18.2",
+    "handlebars": "^4.7.8",
     "heroku-ssl-redirect": "0.0.4",
-    "mongodb": "^3.0.1",
-    "mongoose": "^5.0.0",
-    "morgan": "~1.9.0",
-    "nodemon": "^1.14.11",
-    "serve-favicon": "~2.4.5",
-    "socket.io": "^2.0.4"
+    "mongoose": "^9.11.5",
+    "morgan": "^1.10.1",
+    "serve-favicon": "^2.5.1",
+    "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "child_process": "^1.0.2",
-    "gulp": "^3.9.1",
-    "gulp-sass": "^5.1.0",
-    "mongod": "^2.0.0",
-    "pump": "^2.0.0",
+    "gulp": "^5.0.1",
+    "gulp-sass": "^6.0.1",
+    "nodemon": "^3.1.11",
     "sass": "^1.77.0"
+  },
+  "overrides": {
+    "express-handlebars": {
+      "glob": "^15.0.14"
+    }
   }
 }

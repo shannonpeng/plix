@@ -1,9 +1,9 @@
+const complete = require('../complete');
 // Imports
 const express = require('express');
 const session = require('express-session')
 const User = require('../schemas/user.js');
 
-const MongoStore = require('connect-mongo')(session);
 const router = express.Router();
 
 // GET register
@@ -24,13 +24,13 @@ router.post('/register', function(req, res, next) {
             pixels: 1
         }
 
-        User.find({ $or:[ {email : req.body.email }, { username : req.body.username } ] }, function(err, users){
+        complete(User.find({ $or:[ {email : req.body.email }, { username : req.body.username } ] }), function(err, users){
             if (err) {console.log(err)}
             else if (users && users.length > 0) { // username or email already taken
                 return res.render('register', { title: 'Register', error: 'Sorry, that username or email has already been taken'});
             }
             else { // create user if valid username and email
-                User.create(newUser, function(error, user) {
+                complete(User.create(newUser), function(error, user) {
                     if (error) {
                         console.log(error);
                         return next(error);

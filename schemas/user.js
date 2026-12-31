@@ -1,3 +1,4 @@
+const complete = require('../complete');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
@@ -13,8 +14,7 @@ var userSchema = new mongoose.Schema({
 
 // authentication
 userSchema.statics.authenticate = function(username, password, callback) {
-    User.findOne({username : username})
-        .exec(function(err, user) {
+    complete(User.findOne({username : username}).exec(), function(err, user) {
             // checking for user
             if (err) {
                 return callback(err);
@@ -36,17 +36,8 @@ userSchema.statics.authenticate = function(username, password, callback) {
 }
 
 // hash passwords with bcrypt
-userSchema.pre('save', function(next) {
-    var user = this;
-    if (!user.isModified('password')) return next();
-
-    bcrypt.hash(user.password, 10, function (err, hash){
-        if (err) {
-            return next(err);
-        }
-        user.password = hash;
-        next();
-    })
+userSchema.pre('save', async function() {
+    if (this.isModified('password')) this.password = await bcrypt.hash(this.password, 10);
 });
 
 var User = mongoose.model('User', userSchema);
