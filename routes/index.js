@@ -126,7 +126,7 @@ router.get('/profile', function(req, res, next) {
                     });
                 }
                 else {
-                    complete(Pixel.find({ board: { $in : user.boards }, creator : new ObjectId(userId) }).sort({created_at: '-1'}).exec(), function(err, pixels) {
+                    complete(Pixel.find({ board: { $in : user.boards }, creator : new ObjectId(userId) }).sort({created_at: -1}).exec(), function(err, pixels) {
                         if (err) { console.log(err); }
                         else if (pixels) {
                             // remove duplicates
